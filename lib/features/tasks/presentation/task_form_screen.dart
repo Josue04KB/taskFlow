@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/task_failure.dart';
 import 'tasks_view_model.dart';
 
 class TaskDraft {
@@ -63,6 +64,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
   }
 
   Future<void> _submit() async {
+    final viewModel = context.read<TasksViewModel>();
+    if (viewModel.isBusy) return;
     if (!_formKey.currentState!.validate()) return;
 
     final draft = TaskDraft(
@@ -73,19 +76,20 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     );
     final messenger = ScaffoldMessenger.of(context);
     try {
-      await context.read<TasksViewModel>().createTask(
+      await viewModel.createTask(
         draft.title,
         draft.description,
         draft.priority,
         dueDate: draft.dueDate,
       );
-    } catch (_) {
+    } catch (error) {
       if (mounted) {
+        final message = error is TaskFailure
+            ? error.message
+            : 'No se pudo crear la tarea.';
         messenger
           ..clearSnackBars()
-          ..showSnackBar(
-            const SnackBar(content: Text('No se pudo crear la tarea.')),
-          );
+          ..showSnackBar(SnackBar(content: Text(message)));
       }
       return;
     }
@@ -111,7 +115,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     const border = OutlineInputBorder();
     final dueDate = _dueDate;
     final viewModel = context.watch<TasksViewModel>();
-    final busy = viewModel.isLoading || viewModel.isWriting;
+    final busy = viewModel.isBusy;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nueva tarea')),

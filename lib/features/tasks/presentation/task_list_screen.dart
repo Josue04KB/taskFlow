@@ -11,7 +11,7 @@ class TaskListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<TasksViewModel>();
-    final busy = viewModel.isLoading || viewModel.isWriting;
+    final busy = viewModel.isBusy;
     Future<void> refresh() => context.read<TasksViewModel>().loadTasks();
 
     return Scaffold(

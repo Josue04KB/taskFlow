@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../core/task_failure.dart';
 import '../data/task_repository.dart';
 import '../domain/task.dart';
 
@@ -16,11 +17,12 @@ class TasksViewModel extends ChangeNotifier {
   List<Task> get tasks => List.unmodifiable(_tasks);
   bool get isLoading => _isLoading;
   bool get isWriting => _isWriting;
+  bool get isBusy => _isLoading || _isWriting;
   String? get errorMessage => _errorMessage;
   bool get isEmpty => !_isLoading && _errorMessage == null && _tasks.isEmpty;
 
   Future<void> loadTasks() async {
-    if (_isLoading || _isWriting || _disposed) return;
+    if (isBusy || _disposed) return;
 
     _isLoading = true;
     _errorMessage = null;
@@ -28,10 +30,13 @@ class TasksViewModel extends ChangeNotifier {
 
     try {
       _tasks = await _repository.getTasks();
+    } on TaskFailure catch (failure) {
+      _tasks = [];
+      _errorMessage = failure.message;
     } catch (error) {
       _tasks = [];
-      _errorMessage = 'No se pudieron cargar las tareas.';
-      debugPrint('Error al cargar tareas: $error');
+      _errorMessage = 'Ocurrió un problema inesperado.';
+      debugPrint('Error inesperado al cargar tareas: $error');
     } finally {
       _isLoading = false;
       if (!_disposed) notifyListeners();
@@ -46,7 +51,7 @@ class TasksViewModel extends ChangeNotifier {
   }
 
   void toggleCompleted(int id) {
-    if (_isLoading || _isWriting) return;
+    if (isBusy || _disposed) return;
     final task = findTask(id);
     if (task == null) return;
 
@@ -92,7 +97,7 @@ class TasksViewModel extends ChangeNotifier {
   }
 
   Future<void> _write(Future<void> Function() operation) async {
-    if (_isLoading || _isWriting || _disposed) {
+    if (isBusy || _disposed) {
       throw StateError('Hay otra operación en curso.');
     }
 
@@ -100,6 +105,9 @@ class TasksViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       await operation();
+    } catch (error) {
+      if (error is! TaskFailure) debugPrint('Error al guardar tareas: $error');
+      rethrow;
     } finally {
       _isWriting = false;
       if (!_disposed) notifyListeners();

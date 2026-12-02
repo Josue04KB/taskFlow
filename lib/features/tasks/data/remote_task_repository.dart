@@ -1,3 +1,7 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../core/task_failure.dart';
 import '../domain/task.dart';
 import 'task_api_service.dart';
 import 'task_repository.dart';
@@ -12,7 +16,7 @@ class RemoteTaskRepository implements TaskRepository {
 
   @override
   Future<List<Task>> getTasks() async {
-    _tasks = await _apiService.getTasks();
+    _tasks = await _request(_apiService.getTasks);
     _sessionCreatedIds.clear();
     return List.unmodifiable(_tasks);
   }
@@ -32,7 +36,7 @@ class RemoteTaskRepository implements TaskRepository {
     String priority, {
     DateTime? dueDate,
   }) async {
-    final created = await _apiService.createTask(title);
+    final created = await _request(() => _apiService.createTask(title));
     // JSONPlaceholder can return the same ID on successive simulated writes.
     final id = _tasks.any((task) => task.id == created.id)
         ? _nextTemporaryId--
@@ -54,7 +58,7 @@ class RemoteTaskRepository implements TaskRepository {
   @override
   Future<void> updateTask(Task task) async {
     if (!_sessionCreatedIds.contains(task.id)) {
-      await _apiService.updateTask(task);
+      await _request(() => _apiService.updateTask(task));
     }
     save(task);
   }
@@ -62,8 +66,36 @@ class RemoteTaskRepository implements TaskRepository {
   @override
   Future<void> deleteTask(int id) async {
     if (!_sessionCreatedIds.remove(id)) {
-      await _apiService.deleteTask(id);
+      await _request(() => _apiService.deleteTask(id));
     }
     _tasks.removeWhere((task) => task.id == id);
+  }
+
+  Future<T> _request<T>(Future<T> Function() request) async {
+    const unexpectedData = TaskFailure('La API devolvió datos inesperados.');
+
+    try {
+      return await request();
+    } on DioException catch (error) {
+      debugPrint('Error en ${error.requestOptions.method} de tareas: $error');
+      final status = error.response?.statusCode;
+      final failure = switch (error.type) {
+        DioExceptionType.connectionTimeout ||
+        DioExceptionType.sendTimeout ||
+        DioExceptionType.receiveTimeout ||
+        DioExceptionType.transformTimeout => const TaskFailure(
+          'El servidor tardó demasiado.',
+        ),
+        _ when status != null && (status < 200 || status >= 300) => TaskFailure(
+          'La API respondió con HTTP $status.',
+        ),
+        _ when error.error is FormatException => unexpectedData,
+        _ => const TaskFailure('Revisa tu conexión a internet.'),
+      };
+      throw failure;
+    } on FormatException catch (error) {
+      debugPrint('Datos de tareas inválidos: $error');
+      throw unexpectedData;
+    }
   }
 }

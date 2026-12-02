@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/task_failure.dart';
 import '../domain/task.dart';
 import 'task_form_screen.dart';
 import 'tasks_view_model.dart';
@@ -12,6 +13,9 @@ class TaskDetailScreen extends StatelessWidget {
   final int? taskId;
 
   Future<void> _editTitle(BuildContext context, Task task) async {
+    final viewModel = context.read<TasksViewModel>();
+    if (viewModel.isBusy) return;
+
     final formKey = GlobalKey<FormState>();
     String? title;
     final newTitle = await showDialog<String>(
@@ -46,21 +50,27 @@ class TaskDetailScreen extends StatelessWidget {
         ],
       ),
     );
-    if (!context.mounted || newTitle == null) return;
+    if (!context.mounted || newTitle == null || viewModel.isBusy) return;
 
     try {
-      await context.read<TasksViewModel>().updateTask(
-        task.copyWith(title: newTitle),
-      );
+      await viewModel.updateTask(task.copyWith(title: newTitle));
       if (context.mounted) _showMessage(context, 'Tarea actualizada');
-    } catch (_) {
+    } catch (error) {
       if (context.mounted) {
-        _showMessage(context, 'No se pudo actualizar la tarea.');
+        _showMessage(
+          context,
+          error is TaskFailure
+              ? error.message
+              : 'No se pudo actualizar la tarea.',
+        );
       }
     }
   }
 
   Future<void> _deleteTask(BuildContext context, Task task) async {
+    final viewModel = context.read<TasksViewModel>();
+    if (viewModel.isBusy) return;
+
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -79,10 +89,10 @@ class TaskDetailScreen extends StatelessWidget {
         ],
       ),
     );
-    if (!context.mounted || confirmed != true) return;
+    if (!context.mounted || confirmed != true || viewModel.isBusy) return;
 
     try {
-      await context.read<TasksViewModel>().deleteTask(task.id);
+      await viewModel.deleteTask(task.id);
       if (!context.mounted) return;
 
       _showMessage(context, 'Tarea eliminada');
@@ -91,9 +101,14 @@ class TaskDetailScreen extends StatelessWidget {
       } else {
         context.go('/');
       }
-    } catch (_) {
+    } catch (error) {
       if (context.mounted) {
-        _showMessage(context, 'No se pudo eliminar la tarea.');
+        _showMessage(
+          context,
+          error is TaskFailure
+              ? error.message
+              : 'No se pudo eliminar la tarea.',
+        );
       }
     }
   }
@@ -109,7 +124,7 @@ class TaskDetailScreen extends StatelessWidget {
     final viewModel = context.watch<TasksViewModel>();
     final task = viewModel.findTask(taskId);
     final dueDate = task?.dueDate;
-    final busy = viewModel.isLoading || viewModel.isWriting;
+    final busy = viewModel.isBusy;
     return Scaffold(
       appBar: AppBar(
         title: Text(

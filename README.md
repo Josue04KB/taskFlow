@@ -94,7 +94,7 @@ La respuesta incluye `id`, `userId`, `title` y `completed`. `Task.fromJson` conv
 | Carga | Limita la velocidad de la red del emulador o navegador y pulsa el icono **Actualizar tareas**. Mientras la consulta está pendiente aparece un indicador y el icono queda deshabilitado. |
 | Éxito | Con conexión y `userId=2`, inicia la app. Abre una tarjeta y comprueba que el detalle corresponde a esa tarea. Vuelve a la lista y desliza hacia abajo para consultar de nuevo. |
 | Vacío | Cambia temporalmente `TaskApiService.userId` a `9999` y reinicia la app. La API devuelve una lista vacía y se muestra «Todavía no hay tareas para mostrar» con el botón **Actualizar**. Restablece `userId=2` al terminar. |
-| Error y reintento | Con la app abierta, interrumpe la conexión y pulsa **Actualizar tareas**. Cuando aparezca «No se pudieron cargar las tareas», restablece la conexión y pulsa **Reintentar**. La lista vuelve a aparecer en la misma ejecución. |
+| Error y reintento | Con la app abierta, interrumpe la conexión y pulsa **Actualizar tareas**. Cuando aparezca «Revisa tu conexión a internet.», restablece la conexión y pulsa **Reintentar**. La lista vuelve a aparecer en la misma ejecución. |
 
 Actualizar vuelve a leer el estado del servidor y reemplaza las marcas que se hicieron en memoria.
 
@@ -113,3 +113,16 @@ Al pulsar **Guardar**, la validación mantiene el formulario abierto si hay erro
 | Eliminar una tarea obtenida por GET | `DELETE /todos/:id` después de confirmar. |
 
 JSONPlaceholder simula las escrituras. TaskFlow conserva los cambios en memoria durante la sesión y la siguiente consulta recupera los datos originales. La descripción, la prioridad y la fecha de las tareas nuevas también se guardan en memoria. Los registros creados con POST pueden recibir el mismo ID simulado, así que TaskFlow asigna un ID temporal si hay una colisión. Esas tareas se pueden editar y eliminar localmente hasta la próxima recarga. [Guía de JSONPlaceholder](https://jsonplaceholder.typicode.com/guide/)
+
+### Errores y recuperación
+
+El repositorio convierte los fallos de Dio y de formato en `TaskFailure`. La lista o el aviso de la operación muestran un mensaje breve. Los detalles técnicos se registran en la consola.
+
+| Caso | Mensaje y cómo comprobarlo |
+| --- | --- |
+| Conexión interrumpida | «Revisa tu conexión a internet.» Desconecta la red y pulsa **Actualizar tareas**. |
+| Tiempo agotado | «El servidor tardó demasiado.» Con una respuesta que supera el tiempo límite, comprueba que desaparece el indicador de carga. |
+| Error HTTP | «La API respondió con HTTP 404.» En una prueba temporal, solicita una ruta inexistente y después vuelve a `/todos`. El mensaje incluye el código recibido. |
+| Datos inesperados | «La API devolvió datos inesperados.» Simula una respuesta correcta en HTTP cuyo contenido no coincide con el formato de las tareas. |
+
+**Reintentar** repite la consulta de la lista. Durante una escritura, **Guardar** y las demás acciones de escritura quedan deshabilitados hasta que termina la solicitud. Si falla el guardado, el formulario conserva lo escrito para que el usuario decida si vuelve a enviarlo.
