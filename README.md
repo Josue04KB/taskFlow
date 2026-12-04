@@ -126,3 +126,22 @@ El repositorio convierte los fallos de Dio y de formato en `TaskFailure`. La lis
 | Datos inesperados | «La API devolvió datos inesperados.» Simula una respuesta correcta en HTTP cuyo contenido no coincide con el formato de las tareas. |
 
 **Reintentar** repite la consulta de la lista. Durante una escritura, **Guardar** y las demás acciones de escritura quedan deshabilitados hasta que termina la solicitud. Si falla el guardado, el formulario conserva lo escrito para que el usuario decida si vuelve a enviarlo.
+
+### Pruebas automatizadas
+
+| Archivo | Qué comprueba |
+| --- | --- |
+| `test/task_model_test.dart` | `Task.fromJson` convierte `completed` y completa los campos ausentes de la API. |
+| `test/tasks_view_model_test.dart` | Una consulta vacía y una consulta fallida terminan con estados distintos. |
+| `test/task_widgets_test.dart` | **Guardar** rechaza un título vacío y la lista pasa de carga a estado vacío. |
+| `test/widget_test.dart` | Navegación, reintentos y operaciones de tareas de las sesiones anteriores. |
+
+`FakeTaskRepository` implementa en memoria el contrato de `TaskRepository`. Permite controlar cuándo termina una consulta o provocar un fallo. Las pruebas existentes del repositorio remoto interceptan las solicitudes de Dio con respuestas de prueba.
+
+Con las dependencias en caché, ejecuta `flutter pub get --offline` para prepararlas y `flutter test --no-pub --reporter expanded` para probar el proyecto sin resolver dependencias por internet.
+
+### Preferencia de nombre
+
+Abre **Configuración** desde el icono de engranaje en **Mis tareas**. La primera vez, el campo **Tu nombre** muestra «Estudiante». Escribe otro nombre y pulsa **Guardar**. Cierra por completo la app, ábrela de nuevo y vuelve a Configuración para comprobar que conserva el nombre.
+
+`SharedPreferencesAsync` lee y guarda el nombre con la clave `user_name` en el almacenamiento local del dispositivo o navegador. El valor sirve como preferencia de presentación. La API de práctica sigue funcionando sin autenticación y la preferencia no representa una sesión de usuario.
