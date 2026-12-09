@@ -13,6 +13,8 @@ class TasksViewModel extends ChangeNotifier {
   bool _isWriting = false;
   String? _errorMessage;
   bool _disposed = false;
+  String _query = '';
+  bool _onlyPending = false;
 
   List<Task> get tasks => List.unmodifiable(_tasks);
   bool get isLoading => _isLoading;
@@ -20,6 +22,38 @@ class TasksViewModel extends ChangeNotifier {
   bool get isBusy => _isLoading || _isWriting;
   String? get errorMessage => _errorMessage;
   bool get isEmpty => !_isLoading && _errorMessage == null && _tasks.isEmpty;
+  String get query => _query;
+  bool get onlyPending => _onlyPending;
+
+  List<Task> get visibleTasks {
+    final search = _query.trim().toLowerCase();
+    return _tasks
+        .where(
+          (task) =>
+              (!_onlyPending || !task.isCompleted) &&
+              task.title.toLowerCase().contains(search),
+        )
+        .toList(growable: false);
+  }
+
+  void setQuery(String value) {
+    if (_query == value) return;
+    _query = value;
+    notifyListeners();
+  }
+
+  void setOnlyPending(bool value) {
+    if (_onlyPending == value) return;
+    _onlyPending = value;
+    notifyListeners();
+  }
+
+  void clearFilters() {
+    if (_query.isEmpty && !_onlyPending) return;
+    _query = '';
+    _onlyPending = false;
+    notifyListeners();
+  }
 
   Future<void> loadTasks() async {
     if (isBusy || _disposed) return;

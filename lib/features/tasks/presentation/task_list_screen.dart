@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
 import 'task_form_screen.dart';
+import 'task_search_controls.dart';
 import 'tasks_view_model.dart';
 
 class TaskListScreen extends StatelessWidget {
@@ -74,29 +75,54 @@ class TaskListScreen extends StatelessWidget {
       );
     }
 
-    final tasks = viewModel.tasks;
+    final tasks = viewModel.visibleTasks;
     return RefreshIndicator(
       onRefresh: refresh,
-      child: ListView.builder(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-        itemCount: tasks.length,
-        itemBuilder: (context, index) {
-          final task = tasks[index];
-          return Card(
-            child: ListTile(
-              leading: Icon(
-                task.isCompleted
-                    ? Icons.check_circle
-                    : Icons.radio_button_unchecked,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          const SliverToBoxAdapter(child: TaskSearchControls()),
+          if (tasks.isEmpty)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 24, 24, 88),
+                child: Semantics(
+                  liveRegion: true,
+                  child: const Text(
+                    'No hay resultados para estos filtros.',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
-              title: Text(task.title),
-              subtitle: Text('Prioridad: ${task.priority}'),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.push('/task/${task.id}'),
+            )
+          else
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 88),
+              sliver: SliverList.builder(
+                itemCount: tasks.length,
+                itemBuilder: (context, index) {
+                  final task = tasks[index];
+                  return Card(
+                    child: ListTile(
+                      leading: Icon(
+                        task.isCompleted
+                            ? Icons.check_circle
+                            : Icons.radio_button_unchecked,
+                        semanticLabel: task.isCompleted
+                            ? 'Completada'
+                            : 'Pendiente',
+                      ),
+                      title: Text(task.title),
+                      subtitle: Text('Prioridad: ${task.priority}'),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () => context.push('/task/${task.id}'),
+                    ),
+                  );
+                },
+              ),
             ),
-          );
-        },
+        ],
       ),
     );
   }

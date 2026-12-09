@@ -145,3 +145,9 @@ Con las dependencias en caché, ejecuta `flutter pub get --offline` para prepara
 Abre **Configuración** desde el icono de engranaje en **Mis tareas**. La primera vez, el campo **Tu nombre** muestra «Estudiante». Escribe otro nombre y pulsa **Guardar**. Cierra por completo la app, ábrela de nuevo y vuelve a Configuración para comprobar que conserva el nombre.
 
 `SharedPreferencesAsync` lee y guarda el nombre con la clave `user_name` en el almacenamiento local del dispositivo o navegador. El valor sirve como preferencia de presentación. La API de práctica sigue funcionando sin autenticación y la preferencia no representa una sesión de usuario.
+
+### Búsqueda y filtros de tareas
+
+Desde **Mis tareas**, escribe parte del título en **Buscar por título**. La búsqueda ignora mayúsculas y espacios al inicio o al final. Puedes combinarla con **Solo pendientes**. **Limpiar filtros** borra el texto, desactiva el filtro y vuelve a mostrar todas las tareas cargadas.
+
+El mensaje «No hay resultados para estos filtros» aparece cuando hay tareas cargadas y ninguna coincide. Las tarjetas distinguen los estados con iconos etiquetados como «Completada» y «Pendiente» para lectores de pantalla. Los controles y resultados se pueden desplazar cuando hay poco espacio por el teclado o el tamaño del texto.

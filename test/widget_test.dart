@@ -36,7 +36,7 @@ void main() {
 
     final tasks = await repository.getTasks();
     expect(find.text('Mis tareas'), findsOneWidget);
-    expect(find.byType(ListTile), findsNWidgets(5));
+    expect(find.byType(Card), findsNWidgets(5));
     expect(tasks.map((task) => task.id).toSet(), hasLength(5));
 
     for (final task in [tasks.first, tasks[2]]) {
@@ -273,7 +273,7 @@ void main() {
     expect(find.text('Tarea remota'), findsOneWidget);
     expect(requests, 2);
 
-    await tester.drag(find.byType(ListView), const Offset(0, 350));
+    await tester.drag(find.byType(CustomScrollView), const Offset(0, 350));
     await tester.pumpAndSettle();
     expect(find.text('Tarea remota'), findsOneWidget);
     expect(requests, 3);
@@ -282,7 +282,8 @@ void main() {
   testWidgets('Valida el formulario y devuelve un borrador sin fecha', (
     tester,
   ) async {
-    await tester.pumpWidget(_appWithRepository(LocalTaskRepository()));
+    final repository = LocalTaskRepository();
+    await tester.pumpWidget(_appWithRepository(repository));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Nueva tarea'));
@@ -313,9 +314,15 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text('Tarea creada'), findsOneWidget);
-    expect(find.text('Preparar entrega'), findsOneWidget);
     expect(find.byType(TaskFormScreen), findsNothing);
-    expect(find.byType(ListTile), findsNWidgets(6));
+    final created = find.text('Preparar entrega');
+    await tester.scrollUntilVisible(
+      created,
+      150,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(created, findsOneWidget);
+    expect(await repository.getTasks(), hasLength(6));
   });
 
   testWidgets('Devuelve la fecha elegida y permite cancelar sin mensaje', (
