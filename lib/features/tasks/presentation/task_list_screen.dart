@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:provider/provider.dart';
 
+import 'task_card.dart';
 import 'task_form_screen.dart';
 import 'task_search_controls.dart';
 import 'tasks_view_model.dart';
@@ -103,21 +104,9 @@ class TaskListScreen extends StatelessWidget {
                 itemCount: tasks.length,
                 itemBuilder: (context, index) {
                   final task = tasks[index];
-                  return Card(
-                    child: ListTile(
-                      leading: Icon(
-                        task.isCompleted
-                            ? Icons.check_circle
-                            : Icons.radio_button_unchecked,
-                        semanticLabel: task.isCompleted
-                            ? 'Completada'
-                            : 'Pendiente',
-                      ),
-                      title: Text(task.title),
-                      subtitle: Text('Prioridad: ${task.priority}'),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () => context.push('/task/${task.id}'),
-                    ),
+                  return TaskCard(
+                    task: task,
+                    onTap: () => context.push('/task/${task.id}'),
                   );
                 },
               ),

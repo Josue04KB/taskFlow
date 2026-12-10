@@ -1,20 +1,46 @@
-# taskflow
+# TaskFlow
 
-A new Flutter project.
+TaskFlow ayuda a estudiantes a organizar las tareas de un proyecto de Flutter. Permite consultar y buscar tareas, filtrarlas por estado, crear tareas de práctica, editar su título y eliminarlas durante la sesión. También recuerda el nombre mostrado en Configuración.
 
-## Getting Started
+## Requisitos
 
-This project is a starting point for a Flutter application.
+- Git y Flutter SDK en el `PATH`. El proyecto declara Dart `^3.13.7` en [pubspec.yaml](pubspec.yaml) y se verificó con Flutter `3.47.9` y Dart `3.13.7`.
+- Para Android, instala Android Studio y configura el Android SDK. Usa un emulador o un teléfono con Android 7.0 (API 24) o posterior. [Configuración de Flutter para Android](https://docs.flutter.dev/platform-integration/android/setup)
+- Para la opción web, Flutter debe detectar Chrome como dispositivo. [Configuración de Flutter para web](https://docs.flutter.dev/platform-integration/web/setup)
+- La descarga inicial de dependencias y la lista remota requieren conexión a internet. Las pruebas usan datos controlados.
 
-A few resources to get you started if this is your first Flutter project:
+## Instalación y ejecución
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+Clona el repositorio y ejecuta los comandos desde `taskflow`.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+```sh
+git clone https://github.com/Josue04KB/taskFlow.git taskflow
+cd taskflow
+flutter doctor -v
+flutter pub get
+```
+
+Para Android, inicia el emulador o conecta un teléfono con depuración USB. Si `flutter doctor` señala licencias pendientes, ejecuta `flutter doctor --android-licenses`. Usa el identificador que muestra `flutter devices`.
+
+```sh
+flutter devices
+flutter run -d ID_DEL_DISPOSITIVO
+```
+
+Para ejecutar la versión web en Chrome, usa `flutter run -d chrome`. Al iniciar, **Mis tareas** carga el listado de práctica. Selecciona una tarjeta para abrir su detalle.
+
+## Arquitectura
+
+`Vista → TasksViewModel → TaskRepository → TaskApiService → JSONPlaceholder`
+
+| Parte | Dónde empezar |
+| --- | --- |
+| Arranque y navegación | [main.dart](lib/main.dart) conecta el repositorio remoto con Provider. [taskflow_app.dart](lib/app/taskflow_app.dart) declara las rutas. |
+| Vistas | [TaskListScreen](lib/features/tasks/presentation/task_list_screen.dart) muestra la lista con [TaskCard](lib/features/tasks/presentation/task_card.dart) y [TaskSearchControls](lib/features/tasks/presentation/task_search_controls.dart). [TaskDetailScreen](lib/features/tasks/presentation/task_detail_screen.dart) permite consultar y editar una tarea. [TaskFormScreen](lib/features/tasks/presentation/task_form_screen.dart) permite crearla. |
+| Estado | [TasksViewModel](lib/features/tasks/presentation/tasks_view_model.dart) coordina las cargas, los cambios de estado y los filtros. |
+| Datos remotos | [TaskRepository](lib/features/tasks/data/task_repository.dart) define el contrato. [RemoteTaskRepository](lib/features/tasks/data/remote_task_repository.dart) conserva los datos de la sesión y traduce errores. [TaskApiService](lib/features/tasks/data/task_api_service.dart) usa Dio para hacer peticiones HTTP. |
+| Modelo y datos locales | [Task](lib/features/tasks/domain/task.dart) representa una tarea. [LocalTaskRepository](lib/features/tasks/data/local_task_repository.dart) contiene las cinco tareas de práctica locales. |
+| Configuración | [SettingsScreen](lib/core/settings_screen.dart) usa [UserPreferences](lib/core/user_preferences.dart) para leer y guardar el nombre. |
 
 ## Alcance de TaskFlow
 
@@ -30,13 +56,14 @@ El usuario objetivo es un estudiante que organiza el trabajo semanal de su proye
 4. Como estudiante, quiero editar una tarea para actualizar sus datos si cambian las instrucciones. **Criterio de aceptación.** Tras guardar un cambio de título, el nuevo título aparece en la lista y en el detalle de la misma tarea.
 5. Como estudiante, quiero eliminar una tarea terminada para despejar la lista. **Criterio de aceptación.** Después de confirmar la eliminación, la tarjeta de esa tarea desaparece.
 
-### Pantallas previstas
+### Pantallas y rutas
 
-| Pantalla | Contenido y acciones |
-| --- | --- |
-| Lista | Tarjetas con título, prioridad y estado. Desde cada tarjeta se abre el detalle. **Nueva tarea** abre el formulario. |
-| Detalle | Muestra los datos de la tarea y permite cambiar el título o confirmar su eliminación. |
-| Formulario | Valida título, descripción y prioridad antes de crear una tarea. Permite elegir una fecha opcional. |
+| Pantalla | Ruta | Contenido y acciones |
+| --- | --- | --- |
+| Lista | `/` | Muestra tarjetas y permite buscar, filtrar, actualizar y abrir el formulario de nueva tarea. |
+| Detalle | `/task/:id` | Muestra la tarea cargada y permite cambiar el estado, editar el título o confirmar su eliminación. |
+| Formulario | `/new` | Valida título, descripción y prioridad. Permite elegir una fecha opcional. |
+| Configuración | `/settings` | Permite cambiar el nombre mostrado y guardarlo de forma local. |
 
 ### Requisitos no funcionales
 
@@ -53,6 +80,7 @@ El usuario objetivo es un estudiante que organiza el trabajo semanal de su proye
 | `priority` | `String` | `Alta`, `Media` o `Baja`. |
 | `isCompleted` | `bool` | `true` para completada y `false` para pendiente. |
 | `userId` | `int` | Identificador del propietario. Las tareas locales pertenecen al usuario de prueba `1`. |
+| `dueDate` | `DateTime?` | Fecha opcional que se puede elegir al crear una tarea durante la sesión. |
 
 `Task.fromJson` acepta este formato local y el formato de la API de práctica descrito más abajo. Este ejemplo representa una tarea completada del listado local.
 
@@ -79,9 +107,9 @@ El usuario objetivo es un estudiante que organiza el trabajo semanal de su proye
 
 Estas rutas describen las operaciones previstas para la API del proyecto.
 
-### API de práctica
+### API de práctica y limitaciones
 
-TaskFlow ejecuta `GET /todos?userId=2` en JSONPlaceholder. El parámetro `userId=2` limita la respuesta a las tareas del segundo usuario de prueba. La constante `TaskApiService.userId` configura ese filtro. [Endpoint de JSONPlaceholder](https://jsonplaceholder.typicode.com/todos?userId=2)
+TaskFlow usa `https://jsonplaceholder.typicode.com` y ejecuta `GET /todos?userId=2`. El parámetro `userId=2` limita la respuesta a las tareas del segundo usuario de prueba. La constante `TaskApiService.userId` configura ese filtro. El detalle consulta el listado ya cargado por identificador. [Endpoint de JSONPlaceholder](https://jsonplaceholder.typicode.com/todos?userId=2)
 
 La respuesta incluye `id`, `userId`, `title` y `completed`. `Task.fromJson` convierte `completed` en `isCompleted` y usa `Sin descripción (API)` y `Sin prioridad (API)` para los campos ausentes. La consola registra `GET /todos?userId=2 → HTTP 200` cuando la consulta se atiende correctamente.
 
@@ -133,10 +161,18 @@ El repositorio convierte los fallos de Dio y de formato en `TaskFailure`. La lis
 | --- | --- |
 | `test/task_model_test.dart` | `Task.fromJson` convierte `completed` y completa los campos ausentes de la API. |
 | `test/tasks_view_model_test.dart` | Una consulta vacía y una consulta fallida terminan con estados distintos. |
-| `test/task_widgets_test.dart` | **Guardar** rechaza un título vacío y la lista pasa de carga a estado vacío. |
+| `test/task_widgets_test.dart` | Validación del título, estado vacío y filtros con texto grande. |
+| `test/settings_screen_test.dart` | Nombre inicial, validación y recuperación de la preferencia al abrir otra vez Configuración. |
 | `test/widget_test.dart` | Navegación, reintentos y operaciones de tareas de las sesiones anteriores. |
 
 `FakeTaskRepository` implementa en memoria el contrato de `TaskRepository`. Permite controlar cuándo termina una consulta o provocar un fallo. Las pruebas existentes del repositorio remoto interceptan las solicitudes de Dio con respuestas de prueba.
+
+```sh
+dart format lib test
+flutter analyze
+flutter test
+git diff --check
+```
 
 Con las dependencias en caché, ejecuta `flutter pub get --offline` para prepararlas y `flutter test --no-pub --reporter expanded` para probar el proyecto sin resolver dependencias por internet.
 
@@ -151,3 +187,22 @@ Abre **Configuración** desde el icono de engranaje en **Mis tareas**. La primer
 Desde **Mis tareas**, escribe parte del título en **Buscar por título**. La búsqueda ignora mayúsculas y espacios al inicio o al final. Puedes combinarla con **Solo pendientes**. **Limpiar filtros** borra el texto, desactiva el filtro y vuelve a mostrar todas las tareas cargadas.
 
 El mensaje «No hay resultados para estos filtros» aparece cuando hay tareas cargadas y ninguna coincide. Las tarjetas distinguen los estados con iconos etiquetados como «Completada» y «Pendiente» para lectores de pantalla. Los controles y resultados se pueden desplazar cuando hay poco espacio por el teclado o el tamaño del texto.
+
+## Capturas
+
+| Lista remota | Detalle |
+| --- | --- |
+| ![Lista de tareas remotas con búsqueda y filtro](docs/capturas/lista.png) | ![Detalle de una tarea con su título, prioridad y estado](docs/capturas/detalle.png) |
+| **Formulario** | **Error de conexión** |
+| ![Formulario Nueva tarea con título, descripción, prioridad y fecha](docs/capturas/formulario.png) | ![Mensaje de error de conexión con el botón Reintentar](docs/capturas/error.png) |
+
+## Lista de verificación
+
+- [x] La aplicación inicia y consulta la API de práctica con HTTP 200.
+- [x] Al abrir una tarjeta, el detalle muestra la tarea elegida.
+- [x] El formulario valida los datos. Las pruebas de escritura simulan respuestas exitosas de POST, PATCH y DELETE y un fallo de conexión al guardar.
+- [x] Reintentar recupera la lista después de un fallo de carga.
+- [x] Las pruebas comprueban la combinación y limpieza de filtros y la recuperación del nombre guardado.
+- [x] El código cumple el formato de Dart, `flutter analyze` termina sin problemas y las 17 pruebas pasan.
+
+Consulta la [salida de las comprobaciones del Codelab 15](docs/verificacion-codelab15.txt).
