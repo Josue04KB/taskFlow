@@ -1,0 +1,83 @@
+TaskFlow · Codelab 15 · Verificación de entrega
+Flutter 3.47.9 · Dart 3.13.7
+Copia limpia de los archivos fuente con los cambios de la sesión.
+
+$ flutter pub get --offline
+Resolving dependencies...
+Downloading packages...
+Got dependencies!
+
+$ dart format --output=none --set-exit-if-changed lib test
+Formatted 23 files (0 changed) in 0.11 seconds.
+
+$ flutter analyze --no-pub
+Analyzing proyecto...                                           
+No issues found! (ran in 5.8s)
+
+$ flutter test --no-pub --reporter expanded --concurrency=1
+00:00 +0: loading <proyecto>/test/settings_screen_test.dart
+00:00 +0: <proyecto>/test/settings_screen_test.dart: Muestra el nombre inicial y recupera el nombre guardado
+00:01 +1: loading <proyecto>/test/tasks_view_model_test.dart
+00:02 +1: <proyecto>/test/tasks_view_model_test.dart: Una consulta sin tareas termina en estado vacío
+00:02 +2: <proyecto>/test/tasks_view_model_test.dart: Un fallo termina la carga y conserva el mensaje del repositorio
+00:02 +3: loading <proyecto>/test/task_model_test.dart
+00:03 +3: <proyecto>/test/task_model_test.dart: Convierte completed y completa los campos ausentes de la API
+00:03 +4: loading <proyecto>/test/task_widgets_test.dart
+00:11 +4: <proyecto>/test/task_widgets_test.dart: Guardar exige un título aunque la descripción sea válida
+00:13 +5: <proyecto>/test/task_widgets_test.dart: La lista pasa de carga a estado vacío
+00:13 +6: <proyecto>/test/task_widgets_test.dart: Combina y limpia filtros con texto grande sin volver a cargar
+00:14 +7: loading <proyecto>/test/widget_test.dart
+00:15 +7: <proyecto>/test/widget_test.dart: Muestra cinco tareas y abre el detalle de la elegida
+00:18 +8: <proyecto>/test/widget_test.dart: Actualiza el estado en el detalle y en la tarjeta
+00:18 +9: <proyecto>/test/widget_test.dart: Muestra un mensaje para IDs inexistentes o inválidos
+00:18 +10: <proyecto>/test/widget_test.dart: Carga, muestra y cambia una tarea remota en memoria
+GET /todos?userId=2 → HTTP 200
+00:19 +11: <proyecto>/test/widget_test.dart: Distingue fallos de carga y recupera la lista con Reintentar
+GET /todos?userId=2 → HTTP 200
+Error en GET de tareas: DioException [connection error]: The connection errored: Conexión interrumpida en la prueba This indicates an error which most likely cannot be solved by the library.
+Error en GET de tareas: DioException [bad response]: This exception was thrown because the response has a status code of 404 and RequestOptions.validateStatus was configured to throw for this status code.
+The status code of 404 has the following meaning: "Client error - the request contains bad syntax or cannot be fulfilled"
+Read more about status codes at https://developer.mozilla.org/en-US/docs/Web/HTTP/Status
+In order to resolve this exception you typically have either to verify and fix your request code or you have to fix the server code.
+
+Error en GET de tareas: DioException [receive timeout]: The request took longer than 0:00:10.000000 to receive data. It was aborted. To get rid of this exception, try raising the RequestOptions.receiveTimeout above the duration of 0:00:10.000000 or improve the response time of the server.
+GET /todos?userId=2 → HTTP 200
+Datos de tareas inválidos: FormatException: La tarea contiene campos inválidos.
+GET /todos?userId=2 → HTTP 200
+00:19 +12: <proyecto>/test/widget_test.dart: Actualiza desde la vista vacía y al deslizar la lista
+GET /todos?userId=2 → HTTP 200
+GET /todos?userId=2 → HTTP 200
+GET /todos?userId=2 → HTTP 200
+00:19 +13: <proyecto>/test/widget_test.dart: Valida el formulario y devuelve un borrador sin fecha
+00:20 +14: <proyecto>/test/widget_test.dart: Devuelve la fecha elegida y permite cancelar sin mensaje
+00:21 +15: <proyecto>/test/widget_test.dart: Crea, edita y elimina después de la respuesta HTTP
+GET /todos?userId=2 → HTTP 200
+Error en POST de tareas: DioException [connection error]: The connection errored: Conexión interrumpida en la prueba This indicates an error which most likely cannot be solved by the library.
+POST /todos → HTTP 201
+PATCH /todos/21 → HTTP 200
+DELETE /todos/21 → HTTP 200
+00:22 +16: <proyecto>/test/widget_test.dart: Identifica por separado dos altas que reutilizan el ID remoto
+POST /todos → HTTP 201
+POST /todos → HTTP 201
+00:22 +17: All tests passed!
+
+$ flutter build web --no-pub --no-web-resources-cdn
+Wasm dry run succeeded. Consider building and testing your application with the `--wasm` flag. See docs for more info: https://docs.flutter.dev/platform-integration/web/wasm
+Compiling lib\main.dart for the Web...                          
+Use --no-wasm-dry-run to disable these warnings.
+Font asset "CupertinoIcons.ttf" was tree-shaken, reducing it from 257628 to 1472 bytes (99.4% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Font asset "MaterialIcons-Regular.otf" was tree-shaken, reducing it from 1645184 to 8480 bytes (99.5% reduction). Tree-shaking can be disabled by providing the --no-tree-shake-icons flag when building your app.
+Compiling lib\main.dart for the Web...                             89,1s
+√ Built build\web
+
+Verificación web en Chrome con el proyecto compilado
+GET /todos?userId=2 → HTTP 200
+La primera tarjeta abre el detalle #21 con el mismo título y el usuario 2.
+El botón Nueva tarea abre el formulario.
+Con la solicitud bloqueada en el navegador, la lista muestra «Revisa tu conexión a internet.» y el botón Reintentar.
+Al desbloquear la solicitud y pulsar Reintentar, la lista se recupera en la misma ejecución.
+GET /todos?userId=2 → HTTP 200
+Capturas guardadas en docs/capturas/.
+
+$ git diff --check
+Sin errores de espacios en el diff.

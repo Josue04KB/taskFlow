@@ -2,6 +2,8 @@
 
 TaskFlow ayuda a estudiantes a organizar las tareas de un proyecto de Flutter. Permite consultar y buscar tareas, filtrarlas por estado, crear tareas de práctica, editar su título y eliminarlas durante la sesión. También recuerda el nombre mostrado en Configuración.
 
+La [presentación de la entrega final](docs/entrega-final.md) reúne las capturas, la explicación técnica y los pasos para generar el APK.
+
 ## Requisitos
 
 - Git y Flutter SDK en el `PATH`. El proyecto declara Dart `^3.13.7` en [pubspec.yaml](pubspec.yaml) y se verificó con Flutter `3.47.9` y Dart `3.13.7`.
